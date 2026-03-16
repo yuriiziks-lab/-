@@ -1,0 +1,13 @@
+{
+  "name": "diseases-uzturs",
+  "version": "1.0.0",
+  "description": "Интерактивный справочник нутрицевтика",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

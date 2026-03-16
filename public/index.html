@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diseases | Справочник здоровья</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; background: #000; overflow-x: hidden; text-align: center; }
+.container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+h1 { font-size: 3rem; color: #7ab35e; margin-bottom: 20px; text-shadow: 0 0 10px rgba(122, 179, 94, 0.5); }
+
+.search-box { width: 100%; padding: 18px 25px; border-radius: 50px; border: 1px solid #444; background: #111; color: #fff; font-size: 1.2rem; margin-bottom: 30px; outline: none; transition: 0.3s; }
+.search-box:focus { border-color: #7ab35e; box-shadow: 0 0 15px rgba(122, 179, 94, 0.3); }
+
+.scroller-wrapper { width: 100%; overflow: hidden; margin-bottom: 40px; position: relative; }
+.scroller { display: flex; gap: 20px; width: max-content; animation: scroll-left 60s linear infinite; padding: 10px 0; }
+.scroller:hover { animation-play-state: paused; }
+.thumb { width: 90px; height: 90px; border-radius: 50%; border: 3px solid #7ab35e; overflow: hidden; cursor: pointer; flex-shrink: 0; transition: 0.3s; }
+.thumb:hover { transform: scale(1.1); border-color: #fff; }
+.thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; }
+
+@keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+.card { background: #111; border-radius: 20px; padding: 25px; margin-bottom: 30px; text-align: left; border: 1px solid #333; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.card h3 { color: #7ab35e; margin-bottom: 10px; font-size: 1.5rem; }
+.card p { color: #eee; line-height: 1.6; white-space: pre-wrap; }
+
+footer { margin-top: 50px; color: #666; font-size: 0.8rem; padding-bottom: 40px; }
+a.import-link { color: #444; text-decoration: none; font-size: 0.7rem; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Diseases.uzturs</h1>
+<p style="color:#888; margin-bottom:25px;">Интерактивный справочник нутрицевтика</p>
+
+<input type="text" id="search" class="search-box" placeholder="Поиск заболевания (напр. гипертония)..." autofocus autocomplete="off">
+
+<div class="scroller-wrapper"><div id="media-scroller" class="scroller"></div></div>
+
+<div id="results"></div>
+
+
+</div>
+
+<script>
+async function loadMedia() {
+try {
+const res = await fetch('/api/media');
+const data = await res.json();
+const scroller = document.getElementById('media-scroller');
+if (data.length === 0) return;
+const html = data.map(item => {
+const safeTitle = item.title.replace(/'/g, "\'");
+return `
+<div class="thumb" onclick="quickSearch('${safeTitle}')">
+${item.is_video ? `<video src="/${item.media}" muted></video>` : `<img src="/${item.media}">`}
+</div>
+`}).join('');
+scroller.innerHTML = html + html;
+} catch(e) { console.log('No media'); }
+}
+
+function quickSearch(val) {
+const input = document.getElementById('search');
+input.value = val.split(' ')[0];
+input.dispatchEvent(new Event('input'));
+window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('search').addEventListener('input', async (e) => {
+const q = e.target.value.trim();
+if (q.length < 2) { document.getElementById('results').innerHTML = ''; return; }
+const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+const data = await res.json();
+document.getElementById('results').innerHTML = data.map(item => `
+<div class="card">
+<h3>${item.title}</h3>
+<p>${item.content}</p>
+</div>
+`).join('');
+});
+
+loadMedia();
+</script>
+</body>
+</html>
